@@ -191,6 +191,7 @@ namespace MeleeAnimRenderFix
     /// The trail is built with MeshTopology.Quads. RimWorld 1.7's engine (Waylith) reads any non-triangle index list as
     /// triangles, so the quads come out misaligned and only fragments of the trail are drawn. There each quad is split
     /// into two triangles here, which is what Unity itself does internally before handing quads to the GPU.
+    /// Melee Animation builds for 1.7 already emit triangles (SweepMesh.AddQuadIndices), so the split is skipped there.
     /// </summary>
     [HarmonyPatch(typeof(AM.Sweep.SweepMesh<AM.Sweep.PartWithSweep.Data>), nameof(AM.Sweep.SweepMesh<AM.Sweep.PartWithSweep.Data>.Rebuild))]
     public static class Patch_SweepMesh_Rebuild
@@ -231,6 +232,9 @@ namespace MeleeAnimRenderFix
 
         private static bool DetectQuadsUnsupported()
         {
+            // Newer Melee Animation builds already write triangle indices; splitting them again would scramble the trail.
+            if (AccessTools.Method(typeof(AM.Sweep.SweepMesh<AM.Sweep.PartWithSweep.Data>), "AddQuadIndices") != null)
+                return false;
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 if (assembly.GetName().Name == "Waylith")
